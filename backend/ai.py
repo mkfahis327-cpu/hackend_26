@@ -1,10 +1,11 @@
 import os
-import requests
+
+import httpx
 
 
 def ollama_chat(evidence, findings, model=None, base_url=None):
     model = model or os.getenv("OLLAMA_MODEL", "qwen2.5-coder:3b")
-    base_url = (base_url or os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")).rstrip("/")
+    base_url = (base_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
     prompt = (
         "Act as a cautious defensive application-security analyst. Analyze only the supplied scanner evidence. "
         "Do not invent vulnerabilities. Separate observed configuration issues from inferred risks. "
@@ -12,10 +13,10 @@ def ollama_chat(evidence, findings, model=None, base_url=None):
         "and actionable remediation. Do not provide exploit payloads or attack instructions.\n\n"
         f"EVIDENCE: {evidence}\nFINDINGS: {findings}"
     )
-    response = requests.post(
+    response = httpx.post(
         f"{base_url}/api/chat",
         json={"model": model, "stream": False, "messages": [{"role": "user", "content": prompt}]},
-        timeout=180,
+        timeout=180.0,
     )
     if response.status_code == 404:
         try:
@@ -28,7 +29,7 @@ def ollama_chat(evidence, findings, model=None, base_url=None):
 
 
 def list_local_models(base_url=None):
-    base_url = (base_url or os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434")).rstrip("/")
-    response = requests.get(f"{base_url}/api/tags", timeout=10)
+    base_url = (base_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
+    response = httpx.get(f"{base_url}/api/tags", timeout=10.0)
     response.raise_for_status()
     return response.json().get("models", [])
