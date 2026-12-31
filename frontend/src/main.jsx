@@ -96,7 +96,8 @@ function App() {
       <div className="brand"><div className="brand-mark"><Shield size={21}/></div><div><b>VULNAI</b><small>SECURITY INTELLIGENCE</small></div></div>
       <div className="workspace-label">WORKSPACE</div>
       <button className={tab === "overview" ? "nav active" : "nav"} onClick={() => setTab("overview")}><Activity size={17}/> Overview</button>
-      <button className={tab === "history" ? "nav active" : "nav"} onClick={() => setTab("history")}><History size={17}/> Scan history</button>\n      <button className={tab === "software" ? "nav active" : "nav"} onClick={() => setTab("software")}><PackageSearch size={17}/> Software scan</button>
+      <button className={tab === "history" ? "nav active" : "nav"} onClick={() => setTab("history")}><History size={17}/> Scan history</button>
+      <button className={tab === "software" ? "nav active" : "nav"} onClick={() => setTab("software")}><PackageSearch size={17}/> Software scan</button>
       <div className="side-bottom">
         <div className="service-card"><div className="service-head"><span className={apiStatus === "online" ? "dot green" : "dot red"}></span> API {apiStatus}</div><small>Local inference · Ollama</small><small>{models.length} local model(s) detected</small></div>
         <div className="profile"><div className="avatar">AI</div><div><b>Local workspace</b><small>Private assessment mode</small></div></div>
