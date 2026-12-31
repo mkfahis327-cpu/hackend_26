@@ -12,7 +12,7 @@ function App() {
   const [models, setModels] = useState([]);
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [scan, setScan] = useState(null);
-  const [history, setHistory] = useState([]);\n  const [softwareFile, setSoftwareFile] = useState(null);\n  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);\n  const [softwareResult, setSoftwareResult] = useState(null);
+  const [history, setHistory] = useState([]);\n  const [softwareFile, setSoftwareFile] = useState(null);\n  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);\n  const [softwareResult, setSoftwareResult] = useState(null);\n  const [softwareAnalysis, setSoftwareAnalysis] = useState("");
   const [analysis, setAnalysis] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ function App() {
 
   async function runSoftwareScan() {
     if (!softwareFile || !softwareAuthorized) return;
-    setError(""); setSoftwareResult(null); setBusy("software");
+    setError(""); setSoftwareResult(null); setSoftwareAnalysis(""); setBusy("software");
     try {
       const form = new FormData();
       form.append("file", softwareFile);
@@ -62,9 +62,19 @@ function App() {
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
   }
+
+  async function runSoftwareAnalysis() {
+    if (!softwareResult) return;
+    setError(""); setBusy("software-ai");
+    try {
+      const data = await api("/api/analyze", { method: "POST", body: JSON.stringify({ evidence: softwareResult, findings: softwareResult.findings, model }) });
+      setSoftwareAnalysis(data.analysis || "");
+    } catch (e) { setError(e.message); }
+    finally { setBusy(""); }
+  }
   function downloadSoftwareReport() {
     if (!softwareResult) return;
-    const blob = new Blob([JSON.stringify({ project: "VulnAI", ...softwareResult }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ project: "VulnAI", ...softwareResult, ai_analysis: softwareAnalysis }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
     a.href = url; a.download = "vulnai-software-report.json"; a.click(); URL.revokeObjectURL(url);
   }
@@ -117,11 +127,12 @@ function App() {
         </div>
         {error && <div className="error-banner"><AlertTriangle size={18}/><span>{error}</span></div>}
         {softwareResult && <>
-          <div className="section-heading"><div><div className="eyebrow">STATIC ANALYSIS RESULTS</div><h2>{softwareResult.filename}</h2></div><button className="secondary" onClick={downloadSoftwareReport}><FileDown size={16}/> Export report</button></div>
+          <div className="section-heading"><div><div className="eyebrow">STATIC ANALYSIS RESULTS</div><h2>{softwareResult.filename}</h2></div><div className="software-actions"><button className="secondary" onClick={downloadSoftwareReport}><FileDown size={16}/> Export report</button><button className="primary-btn compact" disabled={!!busy || !models.length} onClick={runSoftwareAnalysis}>{busy === "software-ai" ? <><Loader2 className="spin" size={16}/> Analyzing…</> : <><BrainCircuit size={16}/> Explain with Ollama</>}</button></div></div>
           <div className="metrics software-metrics"><div className="metric"><small>FILES INSPECTED</small><strong>{softwareResult.file_count}</strong></div><div className="metric"><small>FINDINGS</small><strong>{softwareResult.findings.length}</strong></div><div className="metric"><small>DEPENDENCY FILES</small><strong>{softwareResult.dependency_manifests.length}</strong></div></div>
           <div className="panel results-panel software-results"><div className="results-head"><div><h3>Potential security issues</h3><small>Pattern matches require manual verification.</small></div><span className="result-count">{softwareResult.findings.length} ITEMS</span></div>
             {softwareResult.findings.length ? softwareResult.findings.map((f,i) => <div className="finding" key={i}><div className={"severity " + f.severity.toLowerCase()}>{f.severity}</div><div className="finding-content"><b>{f.title}</b><p>{f.evidence}</p><small>{f.file}{f.line ? " · line " + f.line : ""} — {f.recommendation}</small></div></div> : <div className="empty"><CheckCircle2 size={22}/> No configured patterns matched. This does not prove the software is safe.</div>}
           </div>
+          {softwareAnalysis && <div className="panel analysis-panel"><div className="analysis-meta"><BrainCircuit size={17}/> Local AI review · {model}</div><div className="markdown">{softwareAnalysis.split("\\n").map((line,i) => <p key={i}>{line}</p>)}</div></div>}
           <div className="panel limitation-panel"><b>Scan limitations</b><ul>{softwareResult.limitations.map((item,i) => <li key={i}>{item}</li>)}</ul><b>Dependency manifests found</b><p>{softwareResult.dependency_manifests.length ? softwareResult.dependency_manifests.map(x => x.file).join(", ") : "None detected"}</p></div>
         </>}
         <div className="footnote"><Shield size={14}/> Static checks are advisory. This feature does not execute files, perform malware detonation, or confirm CVE status.</div>
