@@ -12,7 +12,8 @@ function App() {
   const [models, setModels] = useState([]);
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [scan, setScan] = useState(null);
-  const [history, setHistory] = useState([]);\n  const [softwareFile, setSoftwareFile] = useState(null);\n  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);\n  const [softwareResult, setSoftwareResult] = useState(null);\n  const [softwareAnalysis, setSoftwareAnalysis] = useState("");
+  const [history, setHistory] = useState([]);
+  const [softwareFile, setSoftwareFile] = useState(null);\n  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);\n  const [softwareResult, setSoftwareResult] = useState(null);\n  const [softwareAnalysis, setSoftwareAnalysis] = useState("");
   const [analysis, setAnalysis] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
