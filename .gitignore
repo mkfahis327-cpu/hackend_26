@@ -2,5 +2,8 @@
 __pycache__/
 *.py[cod]
 .env
-.streamlit/secrets.toml
+node_modules/
+dist/
+*.db
+*.sqlite3
 reports/
