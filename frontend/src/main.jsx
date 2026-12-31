@@ -12,7 +12,8 @@ function App() {
   const [models, setModels] = useState([]);
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [scan, setScan] = useState(null);
-  const [history, setHistory] = useState([]);\n  const [softwareHistory, setSoftwareHistory] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [softwareHistory, setSoftwareHistory] = useState([]);
   const [softwareFile, setSoftwareFile] = useState(null);
   const [softwareAuthorized, setSoftwareAuthorized] = useState(false);
   const [softwareResult, setSoftwareResult] = useState(null);
@@ -39,7 +40,8 @@ function App() {
       setModels(m.models || []);
       if (m.models?.length && !m.models.some(x => x.name === model)) setModel(m.models[0].name);
     } catch { setModels([]); }
-    try { setHistory((await api("/api/scans")).scans || []); } catch { /* API status shown above */ }\n    try { setSoftwareHistory((await api("/api/software-scans")).scans || []); } catch { /* API status shown above */ }
+    try { setHistory((await api("/api/scans")).scans || []); } catch { /* API status shown above */ }
+    try { setSoftwareHistory((await api("/api/software-scans")).scans || []); } catch { /* API status shown above */ }
   }
   useEffect(() => { refresh(); }, []);
 
@@ -72,7 +74,8 @@ function App() {
     setError(""); setBusy("software-ai");
     try {
       const data = await api("/api/analyze", { method: "POST", body: JSON.stringify({ evidence: softwareResult, findings: softwareResult.findings, model }) });
-      setSoftwareAnalysis(data.analysis || "");\n      if (softwareResult.id) await api(`/api/software-scans/${softwareResult.id}/analysis`, { method: "POST", body: JSON.stringify({ analysis: data.analysis || "" }) });
+      setSoftwareAnalysis(data.analysis || "");
+      if (softwareResult.id) await api(`/api/software-scans/${softwareResult.id}/analysis`, { method: "POST", body: JSON.stringify({ analysis: data.analysis || "" }) });
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
   }
