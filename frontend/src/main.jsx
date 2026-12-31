@@ -13,7 +13,10 @@ function App() {
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [scan, setScan] = useState(null);
   const [history, setHistory] = useState([]);
-  const [softwareFile, setSoftwareFile] = useState(null);\n  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);\n  const [softwareResult, setSoftwareResult] = useState(null);\n  const [softwareAnalysis, setSoftwareAnalysis] = useState("");
+  const [softwareFile, setSoftwareFile] = useState(null);
+  const [softwareAuthorized, setSoftwareAuthorized] = useState(false);
+  const [softwareResult, setSoftwareResult] = useState(null);
+  const [softwareAnalysis, setSoftwareAnalysis] = useState("");
   const [analysis, setAnalysis] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -133,7 +136,7 @@ function App() {
           <div className="panel results-panel software-results"><div className="results-head"><div><h3>Potential security issues</h3><small>Pattern matches require manual verification.</small></div><span className="result-count">{softwareResult.findings.length} ITEMS</span></div>
             {softwareResult.findings.length ? softwareResult.findings.map((f,i) => <div className="finding" key={i}><div className={"severity " + f.severity.toLowerCase()}>{f.severity}</div><div className="finding-content"><b>{f.title}</b><p>{f.evidence}</p><small>{f.file}{f.line ? " · line " + f.line : ""} — {f.recommendation}</small></div></div> : <div className="empty"><CheckCircle2 size={22}/> No configured patterns matched. This does not prove the software is safe.</div>}
           </div>
-          {softwareAnalysis && <div className="panel analysis-panel"><div className="analysis-meta"><BrainCircuit size={17}/> Local AI review · {model}</div><div className="markdown">{softwareAnalysis.split("\\n").map((line,i) => <p key={i}>{line}</p>)}</div></div>}
+          {softwareAnalysis && <div className="panel analysis-panel"><div className="analysis-meta"><BrainCircuit size={17}/> Local AI review · {model}</div><div className="markdown">{softwareAnalysis.split("\n").map((line,i) => <p key={i}>{line}</p>)}</div></div>}
           <div className="panel limitation-panel"><b>Scan limitations</b><ul>{softwareResult.limitations.map((item,i) => <li key={i}>{item}</li>)}</ul><b>Dependency manifests found</b><p>{softwareResult.dependency_manifests.length ? softwareResult.dependency_manifests.map(x => x.file).join(", ") : "None detected"}</p></div>
         </>}
         <div className="footnote"><Shield size={14}/> Static checks are advisory. This feature does not execute files, perform malware detonation, or confirm CVE status.</div>
