@@ -5,12 +5,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .ai import list_local_models, ollama_chat
 from .scanner import normalize_url, scan_website
+from .software_scanner import MAX_ARCHIVE_BYTES, scan_software_archive
 
 DB_PATH = Path(os.getenv("VULNAI_DB", "vulnai.db"))
 app = FastAPI(title="VulnAI API", version="1.0.0", description="Local AI-assisted defensive security auditor")
@@ -102,6 +103,25 @@ def create_scan(payload: ScanRequest):
     conn.commit()
     conn.close()
     return {"id": scan_id, "target": target, "created_at": created_at, "evidence": evidence, "findings": findings}
+
+
+
+@app.post("/api/software-scans")
+async def create_software_scan(
+    file: UploadFile = File(...),
+    authorized: bool = Form(False),
+):
+    if not authorized:
+        raise HTTPException(status_code=400, detail="Confirm that you own or are authorized to inspect this software.")
+    filename = Path(file.filename or "upload.zip").name
+    if not filename.lower().endswith(".zip"):
+        raise HTTPException(status_code=400, detail="Upload a .zip source-code archive. Executables are not run or analyzed.")
+    data = await file.read(MAX_ARCHIVE_BYTES + 1)
+    try:
+        result = scan_software_archive(filename, data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"created_at": datetime.now(timezone.utc).isoformat(), **result}
 
 
 @app.post("/api/analyze")
