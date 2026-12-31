@@ -1,51 +1,70 @@
-# VulnAI — Local AI Security Auditor
+# VulnAI — Full-stack Local AI Security Auditor
 
-A hackathon MVP for **authorized** website security assessment. VulnAI combines lightweight website intelligence checks, optional OWASP ZAP baseline results, Hugging Face model discovery, and a locally hosted Ollama model that explains evidence.
+VulnAI is a hackathon project for **authorized, defensive** website security assessment. The current full-stack app uses React + Vite, FastAPI, SQLite, and a local Ollama model. The original Streamlit MVP remains available as `app.py`.
 
-## What is included
+## Full-stack architecture
 
-- Streamlit dashboard
-- HTTP response/security-header and cookie checks
-- TLS certificate expiry/hostname checks
-- DNS/IP lookup
-- Hugging Face Hub model discovery (metadata only; no automatic execution/download)
-- Ollama local model integration for evidence-grounded explanations
-- JSON report export
-- Optional OWASP ZAP baseline integration through the ZAP API
+- **Frontend:** React + Vite responsive security dashboard
+- **Backend:** FastAPI REST API (`/api/docs`)
+- **Storage:** SQLite scan history
+- **Local AI:** Ollama; default model `qwen2.5-coder:3b`
+- **Security checks:** HTTP response headers, cookie flags, DNS and TLS certificate metadata
+- **Model discovery:** Hugging Face Hub metadata (discovery only; no automatic model downloads or execution)
+- **Reports:** JSON export
 
-## Safety
+## Run the full-stack app (Windows + Docker Desktop)
 
-Only assess websites you own or have explicit permission to test. The app performs lightweight HTTP/TLS/DNS checks against the URL you enter. ZAP integration is opt-in and should be pointed only at an approved target. Do not expose this app publicly without authentication, scope controls, rate limiting, and SSRF protections. AI output is advisory, not proof of exploitability.
+1. Confirm Ollama is running and the exact model tag is installed:
+   ```powershell
+   ollama list
+   ollama run qwen2.5-coder:3b
+   ```
+   Confirm it responds, then exit the interactive session.
 
-## Quick start
+2. From the repository root:
+   ```powershell
+   docker compose up --build
+   ```
 
-Python 3.10+ recommended.
+3. Open:
+   - Dashboard: http://localhost:5173
+   - Backend API docs: http://localhost:8000/docs
+   - API health: http://localhost:8000/api/health
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+The Docker API container uses `host.docker.internal:11434` to reach Ollama on Windows. If the API cannot connect to Ollama, configure Ollama to listen on an address reachable from Docker (for example, set `OLLAMA_HOST=0.0.0.0:11434` for the Ollama service), restart Ollama, and keep the port restricted to your trusted local machine/network. Do not expose Ollama to the public internet.
+
+## Run without Docker
+
+Terminal 1, from the repository root:
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+$env:OLLAMA_BASE_URL="http://127.0.0.1:11434"
+$env:OLLAMA_MODEL="qwen2.5-coder:3b"
+uvicorn backend.main:app --reload --port 8000
+```
+
+Terminal 2:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+## Original Streamlit prototype
+
+The original prototype is still in `app.py`:
+```powershell
 pip install -r requirements.txt
-ollama pull qwen2.5:3b
+$env:OLLAMA_MODEL="qwen2.5-coder:3b"
 streamlit run app.py
 ```
 
-If you already have a local Ollama model, set its exact tag in the sidebar.
+## Safety and limitations
 
-## Optional OWASP ZAP
+Only assess systems you own or have explicit permission to assess. The scanner currently performs non-invasive HTTP/DNS/TLS checks; it does not exploit vulnerabilities or run active ZAP scans. AI output is advisory and must be manually verified.
 
-Run ZAP locally (for example with Docker) and enable the ZAP section in the app. Configure the ZAP API URL and API key to match your local instance. The baseline scan is passive-oriented; still use it only on authorized targets.
+This is a local hackathon/development build, **not production-ready for public deployment**. The authorization checkbox is a reminder, not an authorization control. Before exposing the API beyond localhost, add authentication, strict target allowlists, DNS/IP validation to prevent SSRF, rate limiting, isolated scan jobs, and audit logging. Never expose the API or Ollama directly to the public internet.
 
-## Hugging Face discovery
-
-The Model Hub tab queries the public Hugging Face Hub API for recently updated models. It displays metadata and links only. Review model cards, licenses, file formats, and trust requirements before downloading anything. New models are never automatically executed.
-
-## Project structure
-
-- `app.py` — Streamlit UI and assessment orchestration
-- `requirements.txt` — Python dependencies
-- `.env.example` — optional local configuration
-
-## Limitations
-
-This is a demo, not a full penetration-testing product. It does not establish that a site is secure, and it does not attempt exploitation. Findings are heuristic and should be manually verified.
+See [FULLSTACK_README.md](FULLSTACK_README.md) for expanded setup notes.
