@@ -30,7 +30,7 @@ def test_scans_source_and_detects_risky_patterns():
 
 
 def test_rejects_non_zip_upload():
-    with pytest.raises(ValueError, match="\.zip"):
+    with pytest.raises(ValueError, match=r"\.zip"):
         scan_software_archive("program.exe", b"not a zip")
 
 
