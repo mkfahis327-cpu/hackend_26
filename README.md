@@ -8,9 +8,25 @@ VulnAI is a hackathon project for **authorized, defensive** website security ass
 - **Backend:** FastAPI REST API (`/api/docs`)
 - **Storage:** SQLite scan history
 - **Local AI:** Ollama; default model `qwen2.5-coder:3b`
-- **Security checks:** HTTP response headers, cookie flags, DNS and TLS certificate metadata
+- **Website checks:** HTTP response headers, cookie flags, DNS and TLS certificate metadata
+- **Software checks:** upload a ZIP source package for static checks for exposed credentials, risky dynamic execution, disabled TLS verification, unsafe deserialization, and dependency manifest discovery (no code execution)
 - **Model discovery:** Hugging Face Hub metadata (discovery only; no automatic model downloads or execution)
-- **Reports:** JSON export
+- **Reports:** JSON export for website and software assessments
+
+
+## Scan a software source package
+
+Open **Software scan** in the dashboard and upload a ZIP containing source code and/or dependency manifests. Confirm that you own the software or have permission to inspect it, then start the scan.
+
+- ZIP upload limit: 20 MB
+- Maximum inspected files: 500
+- Maximum individual text file: 1 MB
+- Maximum total uncompressed text inspected: 10 MB
+- Supported text formats include Python, JavaScript/TypeScript, Java, Go, Rust, PHP, Ruby, C#, shell scripts, JSON/YAML/TOML, and common dependency manifests.
+- The scanner reads files in memory and never executes uploaded code.
+- Findings are heuristic pattern matches and may include false positives or miss issues.
+
+The software scan currently does **not** perform binary malware analysis, sandbox execution, full semantic code analysis, or live CVE matching for dependencies. Dependency manifests are identified for follow-up review; they are not declared vulnerable or safe by this scanner.
 
 ## Run the full-stack app (Windows + Docker Desktop)
 
