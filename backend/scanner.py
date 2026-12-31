@@ -3,7 +3,7 @@ import ssl
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-import requests
+import httpx
 
 HEADER_CHECKS = [
     ("Strict-Transport-Security", "strict-transport-security", "Missing HSTS header", "medium",
@@ -49,14 +49,14 @@ def scan_website(raw_url: str):
     }
 
     try:
-        response = requests.get(
-            url, timeout=12, allow_redirects=True, stream=True,
+        response = httpx.get(
+            url, timeout=12.0, follow_redirects=True,
             headers={"User-Agent": "VulnAI-Local-Auditor/1.0"},
         )
         headers = {k.lower(): v for k, v in response.headers.items()}
         evidence["http"] = {
             "status_code": response.status_code,
-            "final_url": response.url,
+            "final_url": str(response.url),
             "headers": dict(response.headers),
             "server": response.headers.get("Server"),
         }
@@ -83,8 +83,7 @@ def scan_website(raw_url: str):
                 "recommendation": "Set Secure on HTTPS cookies, HttpOnly for session cookies, and an appropriate SameSite policy.",
                 "confidence": "medium",
             })
-        response.close()
-    except requests.RequestException as exc:
+    except httpx.HTTPError as exc:
         evidence["http_error"] = str(exc)
         findings.append({
             "source": "HTTP", "title": "HTTP request failed", "severity": "info",
@@ -110,7 +109,7 @@ def scan_website(raw_url: str):
                 "subject": cert.get("subject"), "issuer": cert.get("issuer"),
                 "expires": expiry.isoformat(), "days_remaining": days,
             }
-            if days < 0 or days < 21:
+            if days < 21:
                 findings.append({
                     "source": "TLS", "title": "TLS certificate expired" if days < 0 else "TLS certificate expires soon",
                     "severity": "high" if days < 0 else "medium",
