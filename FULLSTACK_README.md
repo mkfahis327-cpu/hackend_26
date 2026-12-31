@@ -59,5 +59,12 @@ npm run dev
 - JSON report export
 - Hugging Face model discovery (metadata only; no automatic model execution)
 
+
+## Software source-package scanning
+
+The dashboard's **Software scan** tab accepts ZIP archives containing supported source-code files and dependency manifests. It performs bounded, in-memory static pattern checks for common risky code patterns and possible embedded credentials, then can send the findings to the configured local Ollama model for an explanation.
+
+The scanner never extracts or executes uploaded code. It has limits of 20 MB compressed input, 500 archive entries, 1 MB per inspected file, and 10 MB total uncompressed source inspected. It is not a binary malware scanner, sandbox, full code auditor, or live dependency CVE checker. Findings are heuristic and require manual verification; a clean scan is not proof of safety.
+
 ## Important safety notes
 This is a local development/hackathon tool, not a production multi-tenant scanner. Run it only on targets you own or are explicitly authorized to assess. The authorization checkbox is a workflow reminder, not a technical authorization mechanism. Do not expose the API publicly: before deployment, implement authenticated users, strict target allowlists, DNS/IP validation against SSRF, rate limits, job isolation, and audit logging. The current scanner performs non-invasive HTTP/DNS/TLS checks only; it does not exploit vulnerabilities or run an active ZAP scan.
