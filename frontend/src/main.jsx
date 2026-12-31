@@ -12,7 +12,7 @@ function App() {
   const [models, setModels] = useState([]);
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [scan, setScan] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState([]);\n  const [softwareHistory, setSoftwareHistory] = useState([]);
   const [softwareFile, setSoftwareFile] = useState(null);
   const [softwareAuthorized, setSoftwareAuthorized] = useState(false);
   const [softwareResult, setSoftwareResult] = useState(null);
@@ -39,7 +39,7 @@ function App() {
       setModels(m.models || []);
       if (m.models?.length && !m.models.some(x => x.name === model)) setModel(m.models[0].name);
     } catch { setModels([]); }
-    try { setHistory((await api("/api/scans")).scans || []); } catch { /* API status shown above */ }
+    try { setHistory((await api("/api/scans")).scans || []); } catch { /* API status shown above */ }\n    try { setSoftwareHistory((await api("/api/software-scans")).scans || []); } catch { /* API status shown above */ }
   }
   useEffect(() => { refresh(); }, []);
 
@@ -62,7 +62,7 @@ function App() {
       const res = await fetch(API + "/api/software-scans", { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || "Software scan failed");
-      setSoftwareResult(data);
+      setSoftwareResult(data); setSoftwareHistory((await api("/api/software-scans")).scans || []);
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
   }
@@ -72,15 +72,32 @@ function App() {
     setError(""); setBusy("software-ai");
     try {
       const data = await api("/api/analyze", { method: "POST", body: JSON.stringify({ evidence: softwareResult, findings: softwareResult.findings, model }) });
-      setSoftwareAnalysis(data.analysis || "");
+      setSoftwareAnalysis(data.analysis || "");\n      if (softwareResult.id) await api(`/api/software-scans/${softwareResult.id}/analysis`, { method: "POST", body: JSON.stringify({ analysis: data.analysis || "" }) });
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
   }
+  async function downloadPdfReport(report, filename) {
+    setError("");
+    try {
+      const response = await fetch(API + "/api/reports/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report, filename }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "PDF report generation failed");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e.message); }
+  }
   function downloadSoftwareReport() {
     if (!softwareResult) return;
-    const blob = new Blob([JSON.stringify({ project: "VulnAI", ...softwareResult, ai_analysis: softwareAnalysis }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a");
-    a.href = url; a.download = "vulnai-software-report.json"; a.click(); URL.revokeObjectURL(url);
+    return downloadPdfReport({ ...softwareResult, ai_analysis: softwareAnalysis }, "vulnai-software-report.pdf");
   }
   async function runAnalysis() {
     if (!scan) return;
@@ -100,9 +117,7 @@ function App() {
   }, [scan]);
   function downloadReport() {
     if (!scan) return;
-    const blob = new Blob([JSON.stringify({ project: "VulnAI", ...scan, ai_analysis: analysis, disclaimer: "Advisory only. Manually verify findings." }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a");
-    a.href = url; a.download = "vulnai-report.json"; a.click(); URL.revokeObjectURL(url);
+    return downloadPdfReport({ ...scan, target: scan.target, ai_analysis: analysis }, "vulnai-website-report.pdf");
   }
 
   return <div className="app-shell">
@@ -120,7 +135,7 @@ function App() {
 
     <main className="main">
       <header className="topbar"><div className="breadcrumb">Workspace <ChevronRight size={14}/> <span>{tab === "history" ? "Scan history" : tab === "software" ? "Software scan" : "Overview"}</span></div><div className="top-actions"><span className="secure-pill"><span className="dot green"></span> LOCAL-FIRST</span><button className="icon-btn" onClick={refresh} title="Refresh services"><RefreshCw size={17}/></button></div></header>
-      {tab === "history" ? <section className="content"><div className="page-title"><div><div className="eyebrow">ASSESSMENT LOG</div><h1>Scan history</h1><p>Previously saved security assessments.</p></div></div><div className="panel">{history.length ? history.map(h => <div className="history-row" key={h.id}><div className="history-icon"><Globe size={18}/></div><div className="history-main"><b>{h.target}</b><small>{new Date(h.created_at).toLocaleString()} · {h.findings.length} finding(s)</small></div><button className="secondary small" onClick={() => { setTarget(h.target); setTab("overview"); }}>Use target</button></div>) : <div className="empty">No saved scans yet. Run your first assessment.</div>}</div></section> : tab === "software" ? <section className="content">
+      {tab === "history" ? <section className="content"><div className="page-title"><div><div className="eyebrow">ASSESSMENT LOG</div><h1>Scan history</h1><p>Previously saved security assessments.</p></div></div><div className="panel">{(history.length + softwareHistory.length) ? <>{history.map(h => <div className="history-row" key={"web-" + h.id}><div className="history-icon"><Globe size={18}/></div><div className="history-main"><b>{h.target}</b><small>Website · {new Date(h.created_at).toLocaleString()} · {h.findings.length} finding(s)</small></div><button className="secondary small" onClick={() => { setTarget(h.target); setTab("overview"); }}>Use target</button></div>)}{softwareHistory.map(h => <div className="history-row" key={"software-" + h.id}><div className="history-icon"><PackageSearch size={18}/></div><div className="history-main"><b>{h.filename}</b><small>Software · {new Date(h.created_at).toLocaleString()} · {h.findings.length} finding(s)</small></div><button className="secondary small" onClick={() => { setSoftwareResult(h); setSoftwareAnalysis(h.ai_analysis || ""); setTab("software"); }}>View report</button></div>)}</> : <div className="empty">No saved scans yet. Run your first assessment.</div>}</div></section> : tab === "software" ? <section className="content">
         <div className="page-title"><div><div className="eyebrow">SOURCE PACKAGE REVIEW</div><h1>Software security scan</h1><p>Inspect a ZIP source-code package for common risky patterns and exposed secrets.</p></div></div>
         <div className="panel software-panel">
           <div className="panel-top"><div><div className="panel-kicker">STATIC SOURCE INSPECTION</div><h2>Upload software source</h2></div><div className="panel-icon"><PackageSearch size={20}/></div></div>
